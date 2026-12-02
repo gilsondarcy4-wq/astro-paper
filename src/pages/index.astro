@@ -1,27 +1,32 @@
 ---
 import { getCollection } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
-import IconRss from "@/assets/icons/IconRss.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
-import Socials from "@/components/Socials.astro";
 import Card from "@/components/Card.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import { getSortedPosts } from "@/utils/getSortedPosts";
-import { useTranslations } from "@/i18n";
 import config from "@/config";
 
-const { socials, posts: postsConfig } = config;
-
+const { posts: postsConfig } = config;
 const locale = Astro.currentLocale ?? config.site.lang;
-const t = useTranslations(locale);
 
 const posts = await getCollection("posts");
 const sortedPosts = getSortedPosts(posts);
-const featuredPosts = sortedPosts.filter(({ data }) => data.featured);
-const recentPosts = sortedPosts.filter(({ data }) => !data.featured);
+
+const leadPost =
+  sortedPosts.find(({ data }) => data.featured) ?? sortedPosts[0];
+
+const secondaryFeatured = sortedPosts.filter(
+  post => post.data.featured && post.id !== leadPost?.id
+);
+
+const recentPosts = sortedPosts
+  .filter(post => post.id !== leadPost?.id && !post.data.featured)
+  .slice(0, postsConfig.perIndex);
+
 const homePath = getRelativeLocaleUrl(locale, "");
 ---
 
@@ -33,83 +38,70 @@ const homePath = getRelativeLocaleUrl(locale, "");
     data-home-path={homePath}
     class="app-layout my-1"
   >
-    <section id="hero" class="border-border border-b pt-8 pb-6">
-      <h1 class="my-4 inline-block text-4xl font-bold sm:my-8 sm:text-5xl">
-        Mingalaba
-      </h1>{" "}
-      <a
-        target="_blank"
-        href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
-        class="inline-block"
-        aria-label="RSS Feed"
-        title="RSS Feed"
-      >
-        <IconRss
-          width={20}
-          height={20}
-          class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
-        />
-        <span class="sr-only">RSS Feed</span>
-      </a>
-
-      <p>
-        AstroPaper is a minimal, responsive, accessible and SEO-friendly Astro
-        blog theme. This theme follows best practices and provides accessibility
-        out of the box. Light and dark mode are supported by default. Moreover,
-        additional color schemes can also be configured.
+    <!-- Faixa Editorial Compacta -->
+    <section
+      id="hero"
+      class="border-border bg-muted/20 mt-4 rounded-lg border px-4 py-3"
+    >
+      <p class="text-accent text-xs font-bold tracking-wider uppercase">
+        Os Factos Primeiro
       </p>
-      <p class="mt-2">
-        Read the blog posts or check{" "}
-        <LinkButton
-          class="hover:text-accent underline decoration-dashed underline-offset-4"
-          href="https://github.com/satnaing/astro-paper#readme"
-        >
-          README
-        </LinkButton>{" "}
-        for more info.
+      <p class="mt-0.5 text-xs leading-relaxed opacity-85 sm:text-sm">
+        Informação rigorosa, atualidade e análise independente pela redação do The Facts.
       </p>
-      {
-        socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
-              {t.home.socialLinks}:
-            </div>
-            <Socials />
-          </div>
-        )
-      }
     </section>
 
+    <!-- Manchete Principal -->
     {
-      featuredPosts.length > 0 && (
-        <section
-          id="featured"
-          class:list={[
-            "pt-12 pb-6",
-            { "border-border border-b": recentPosts.length > 0 },
-          ]}
-        >
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.featured}
-          </h2>
+      leadPost && (
+        <section id="featured" class="pt-7 pb-6">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="bg-accent h-5 w-1.5 rounded-full" />
+              <h2 class="text-lg font-extrabold tracking-wider uppercase sm:text-xl">
+                Em Destaque
+              </h2>
+            </div>
+            <span class="bg-accent/15 text-accent rounded px-2.5 py-0.5 text-[11px] font-bold tracking-wider uppercase">
+              Manchete Principal
+            </span>
+          </div>
           <ul>
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
+            <Card variant="h3" layout="lead" {...leadPost} />
           </ul>
+
+          {
+            secondaryFeatured.length > 0 && (
+              <ul class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {secondaryFeatured.map(data => (
+                  <Card variant="h3" layout="grid" {...data} />
+                ))}
+              </ul>
+            )
+          }
         </section>
       )
     }
 
+    <!-- Grelha de Últimas Notícias -->
     {
       recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.recentPosts}
-          </h2>
-          <ul>
-            {recentPosts.slice(0, postsConfig.perIndex).map(data => (
-              <Card variant="h3" {...data} />
+        <section
+          id="recent-posts"
+          class:list={[
+            "pt-6 pb-4",
+            { "border-border border-t": Boolean(leadPost) },
+          ]}
+        >
+          <div class="mb-4 flex items-center gap-2.5">
+            <span class="bg-accent h-5 w-1.5 rounded-full" />
+            <h2 class="text-lg font-extrabold tracking-wider uppercase sm:text-xl">
+              Últimas Notícias
+            </h2>
+          </div>
+          <ul class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {recentPosts.map(data => (
+              <Card variant="h3" layout="grid" {...data} />
             ))}
           </ul>
         </section>
@@ -117,9 +109,12 @@ const homePath = getRelativeLocaleUrl(locale, "");
     }
 
     <div class="my-8 text-center">
-      <LinkButton href={getRelativeLocaleUrl(locale, "posts")}>
-        {t.home.allPosts}
-        <IconArrowRight class="inline-block rtl:-rotate-180" />
+      <LinkButton
+        href={getRelativeLocaleUrl(locale, "posts")}
+        class="border-border hover:border-accent inline-flex items-center gap-2 rounded-lg border px-5 py-2.5 text-sm font-bold tracking-wide uppercase transition"
+      >
+        <span>Ver todas as notícias</span>
+        <IconArrowRight class="inline-block size-4 rtl:-rotate-180" />
       </LinkButton>
     </div>
   </main>
